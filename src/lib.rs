@@ -18,13 +18,16 @@
 //! # Example
 //!
 //! ```no_run
-//! use retinula::{RetinaModel, RetinaConfig};
+//! use retinula::Retina;
 //!
-//! let width = 32;
-//! let height = 32;
-//! let mut model = RetinaModel::new(RetinaConfig::default(), width, height);
-//! let image = vec![0.5; width * height];
-//! let output = model.process_static_image(&image, width, height, 0.1);
+//! let mut retina = Retina::for_image(64, 64)
+//!     .resolution(16, 16)
+//!     .sample_rate(1000.0)
+//!     .midget_cells()
+//!     .seed(42);
+//!
+//! let image: Vec<f64> = vec![0.5; 64 * 64];
+//! let output = retina.simulate(&image, 0.1);
 //! println!("Total spikes: {}", output.total_spikes());
 //! ```
 //!
@@ -47,6 +50,6 @@ pub mod ribbon_synapse;
 pub use contrast_gain::ContrastGainControl;
 pub use ganglion::{GanglionCell, GanglionCellType, ReceptiveField};
 pub use lif::{LifParams, LifSpikeGenerator};
-pub use model::{CellOutput, RetinaConfig, RetinaModel, RetinaOutput};
+pub use model::{CellOutput, Retina, RetinaConfig, RetinaOutput};
 pub use photoreceptor::{ConeType, Photoreceptor, PhotoreceptorType};
 pub use ribbon_synapse::{RibbonSynapse, RibbonSynapseConfig};

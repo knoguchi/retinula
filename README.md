@@ -30,20 +30,31 @@ If you need a paper-faithful reimplementation of VirtualRetina (Wohrer & Kornpro
 ## Usage
 
 ```rust
-use retinula::{RetinaModel, RetinaConfig};
+use retinula::Retina;
 
-let width = 32;
-let height = 32;
-let mut model = RetinaModel::new(RetinaConfig::default(), width, height);
+let mut retina = Retina::for_image(64, 64)
+    .resolution(16, 16)
+    .sample_rate(1000.0)
+    .midget_cells()
+    .seed(42);
 
-let image: Vec<f64> = vec![0.5; width * height];
-let output = model.process_static_image(&image, width, height, 0.1);
+let image: Vec<f64> = vec![0.5; 64 * 64];
+let output = retina.simulate(&image, 0.1);
 
 println!("Total spikes: {}", output.total_spikes());
 for cell in &output.on_cells {
     println!("ON cell ({:.0}, {:.0}): {:.1} Hz", cell.x, cell.y, cell.firing_rate);
 }
 ```
+
+Two retinas — one per eye — with different parameters:
+
+```rust
+let mut left  = Retina::for_image(64, 64).resolution(16, 16).seed(1);
+let mut right = Retina::for_image(64, 64).resolution(16, 16).seed(2).parasol_cells();
+```
+
+Presets: `Retina::small(w, h)`, `Retina::medium(w, h)`, `Retina::high_res(w, h)`.
 
 ## Build
 
