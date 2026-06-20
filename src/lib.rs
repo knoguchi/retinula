@@ -42,6 +42,8 @@
 
 pub mod contrast_gain;
 pub mod ganglion;
+#[cfg(feature = "image-io")]
+pub mod image_io;
 pub mod lif;
 pub mod model;
 pub mod photoreceptor;

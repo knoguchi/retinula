@@ -56,6 +56,26 @@ let mut right = Retina::for_image(64, 64).resolution(16, 16).seed(2).parasol_cel
 
 Presets: `Retina::small(w, h)`, `Retina::medium(w, h)`, `Retina::high_res(w, h)`.
 
+### Loading images from PNG/JPEG
+
+Enable the `image-io` feature:
+
+```toml
+[dependencies]
+retinula = { version = "0.1", features = ["image-io"] }
+```
+
+```rust
+use retinula::{Retina, image_io};
+
+let (pixels, w, h) = image_io::load_grayscale("photo.png")?;
+let mut retina = Retina::for_image(w, h).resolution(32, 32).seed(42);
+let output = retina.simulate(&pixels, 0.1);
+```
+
+For megapixel photos, use `load_grayscale_resized(path, w, h)` to downsample
+first — running a 16×16 ganglion grid over a 12 MP image wastes memory.
+
 ## Build
 
 ```bash
