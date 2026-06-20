@@ -113,11 +113,16 @@ impl RetinaOutput {
 }
 
 fn rate_map(cells: &[CellOutput], cells_x: usize, cells_y: usize) -> Vec<Vec<f64>> {
+    // Cells were laid out as (yi * cells_x + xi) in build_cells, so the index
+    // alone gives the grid position. Using cell.x/cell.y in pixels would alias
+    // — multiple pixel positions hit the same grid bucket on uneven spacing.
     let mut map = vec![vec![0.0; cells_x]; cells_y];
-    for cell in cells {
-        let xi = (cell.x as usize).min(cells_x - 1);
-        let yi = (cell.y as usize).min(cells_y - 1);
-        map[yi][xi] = cell.firing_rate;
+    for (i, cell) in cells.iter().enumerate() {
+        let xi = i % cells_x;
+        let yi = i / cells_x;
+        if yi < cells_y && xi < cells_x {
+            map[yi][xi] = cell.firing_rate;
+        }
     }
     map
 }

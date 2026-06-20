@@ -30,6 +30,10 @@ approx = "0.5"
 tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
+[[example]]
+name = "simulate_image"
+required-features = ["image-io"]
+
 [profile.release]
 lto = true
 codegen-units = 1
