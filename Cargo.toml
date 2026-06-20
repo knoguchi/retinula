@@ -1,0 +1,27 @@
+[package]
+name = "retinula"
+version = "0.1.0"
+edition = "2021"
+authors = ["Kenji Noguchi <tokyo246@gmail.com>"]
+description = "Biologically plausible retina model — photoreceptor, DOG ganglion cells, contrast gain control, LIF spike generation"
+license = "GPL-3.0"
+readme = "README.md"
+keywords = ["retina", "neuroscience", "vision", "spiking", "biology"]
+categories = ["science", "simulation"]
+repository = "https://github.com/knoguchi/retinula"
+
+[lib]
+name = "retinula"
+
+[dependencies]
+rand = "0.8"
+rand_distr = "0.4"
+rustfft = "6.2"
+rayon = "1.11"
+
+[dev-dependencies]
+approx = "0.5"
+
+[profile.release]
+lto = true
+codegen-units = 1
