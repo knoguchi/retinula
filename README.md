@@ -23,9 +23,7 @@ Image
 
 ## Scope
 
-This is an **engineering implementation** of established retinal mechanisms with published parameter ranges. It is **not** fit to specific electrode recordings, **not** a port of a specific paper, and **not** intended to reproduce any one published model. Each mechanism cites its source; see individual module docs.
-
-If you need a paper-faithful reimplementation of VirtualRetina (Wohrer & Kornprobst 2009), see [Convis](https://github.com/jahuth/convis) (Python, GPL-3.0).
+Engineering implementation of established retinal mechanisms with published parameter ranges. Each mechanism cites its source; see individual module docs.
 
 ## Usage
 
