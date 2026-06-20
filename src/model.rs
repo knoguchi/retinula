@@ -504,28 +504,34 @@ mod tests {
         assert_eq!(r.num_on_cells(), 64);
     }
 
+    /// Build a checkerboard-style high-contrast image — produces clear DOG
+    /// responses across the cell grid so we can verify spike production.
+    fn checkerboard(w: usize, h: usize, block: usize) -> Vec<f64> {
+        (0..h)
+            .flat_map(|y| (0..w).map(move |x| if (x / block + y / block) % 2 == 0 { 1.0 } else { 0.0 }))
+            .collect()
+    }
+
     #[test]
     fn simulate_basic() {
         let mut retina = Retina::for_image(32, 32).resolution(4, 4).seed(42);
-        let image: Vec<f64> = (0..32 * 32).map(|i| (i % 32) as f64 / 32.0).collect();
-        let out = retina.simulate(&image, 0.1);
+        let image = checkerboard(32, 32, 8);
+        let out = retina.simulate(&image, 0.5);
         assert_eq!(out.on_cells.len(), 16);
         assert_eq!(out.off_cells.len(), 16);
-        assert!(out.total_spikes() > 0);
+        assert!(out.total_spikes() > 0, "checkerboard must drive at least some spikes");
     }
 
     #[test]
     fn two_independent_retinas() {
         let mut left = Retina::for_image(32, 32).resolution(4, 4).seed(1);
         let mut right = Retina::for_image(32, 32).resolution(4, 4).seed(1).no_eccentricity();
-        let image = vec![0.5; 32 * 32];
-        let a = left.simulate(&image, 0.1);
-        let b = right.simulate(&image, 0.1);
-        // Different eccentricity setting should produce different outputs at the same seed.
+        let image = checkerboard(32, 32, 8);
+        let a = left.simulate(&image, 0.5);
+        let b = right.simulate(&image, 0.5);
         let a_count = a.total_spikes();
         let b_count = b.total_spikes();
         assert!(a_count > 0 && b_count > 0);
-        // We don't require strict inequality (could happen to match) but log it.
         println!("with eccentricity: {} spikes, without: {} spikes", a_count, b_count);
     }
 

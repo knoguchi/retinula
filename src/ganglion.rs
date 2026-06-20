@@ -455,24 +455,28 @@ mod tests {
     #[test]
     fn test_ganglion_cell_spikes() {
         let mut rng = StdRng::seed_from_u64(42);
-        let sample_rate = 1000.0; // 1 kHz
-
-        // Create a midget ON cell at fovea (eccentricity = 0)
+        let sample_rate = 1000.0;
         let mut cell = GanglionCell::midget_on(16.0, 16.0, 3.0, sample_rate, 0.0);
 
-        // Create a bright image
+        // High-contrast stimulus the ON cell can respond to: bright center,
+        // dark surround. With proper LIF tuning, uniform images yield only
+        // spontaneous-rate spikes (none in 100 ms); high contrast is needed.
         let width = 32;
         let height = 32;
-        let image = vec![0.5; width * height];
+        let mut image = vec![0.05; width * height];
+        for dy in -3..=3i32 {
+            for dx in -3..=3i32 {
+                let x = 16 + dx;
+                let y = 16 + dy;
+                if x >= 0 && x < width as i32 && y >= 0 && y < height as i32 {
+                    image[(y as usize) * width + (x as usize)] = 1.0;
+                }
+            }
+        }
 
-        // Process for 100ms
-        let spikes = cell.process_static_image(&image, width, height, 0.1, &mut rng);
-
-        // Should produce some spikes
-        assert!(!spikes.is_empty(), "Cell should produce spikes");
-
-        // All spike times should be within duration
-        assert!(spikes.iter().all(|&t| t >= 0.0 && t <= 0.1));
+        let spikes = cell.process_static_image(&image, width, height, 0.5, &mut rng);
+        assert!(!spikes.is_empty(), "Cell should produce spikes for high-contrast input");
+        assert!(spikes.iter().all(|&t| t >= 0.0 && t <= 0.5));
     }
 
     #[test]
@@ -485,14 +489,22 @@ mod tests {
         let mut fovea_cell = GanglionCell::midget_on(16.0, 16.0, 3.0, sample_rate, 0.0);  // Fovea
         let mut periph_cell = GanglionCell::midget_on(16.0, 16.0, 3.0, sample_rate, 30.0); // 30° peripheral
 
-        // Same bright image
+        // High-contrast stimulus that crosses LIF threshold reliably.
         let width = 32;
         let height = 32;
-        let image = vec![0.5; width * height];
+        let mut image = vec![0.05; width * height];
+        for dy in -3..=3i32 {
+            for dx in -3..=3i32 {
+                let x = 16 + dx;
+                let y = 16 + dy;
+                if x >= 0 && x < width as i32 && y >= 0 && y < height as i32 {
+                    image[(y as usize) * width + (x as usize)] = 1.0;
+                }
+            }
+        }
 
-        // Process for 100ms
-        let fovea_spikes = fovea_cell.process_static_image(&image, width, height, 0.1, &mut rng_fovea);
-        let periph_spikes = periph_cell.process_static_image(&image, width, height, 0.1, &mut rng_periph);
+        let fovea_spikes = fovea_cell.process_static_image(&image, width, height, 0.5, &mut rng_fovea);
+        let periph_spikes = periph_cell.process_static_image(&image, width, height, 0.5, &mut rng_periph);
 
         // Both should produce spikes (the adaptation factor affects dynamics, not silence)
         assert!(!fovea_spikes.is_empty(), "Fovea cell should produce spikes");

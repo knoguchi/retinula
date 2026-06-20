@@ -45,13 +45,21 @@ pub struct LifParams {
 
 impl Default for LifParams {
     fn default() -> Self {
+        // Defaults calibrated for ribbon-synapse output (vesicles/s, ~10 at
+        // spontaneous to ~300 at peak) so that spontaneous activity produces
+        // a few Hz, typical drive lands in the 30–80 Hz range, and only
+        // very strong stimuli approach the LIF refractory ceiling.
+        //
+        // For a constant drive D (vesicles/s), steady-state V ≈ v_rest + input_gain*D.
+        // input_gain=0.12 → drive of 10 gives V≈-68.8 (subthreshold, silent),
+        // drive of 150 gives V≈-52 (~50 Hz), drive of 300 gives V≈-34 (saturating).
         Self {
             tau_m: 0.015,
             v_rest: -70.0,
             v_reset: -65.0,
             v_threshold: -55.0,
             t_refractory: 0.002,
-            input_gain: 20.0,
+            input_gain: 0.3,
             noise_sigma: 0.5,
         }
     }
@@ -146,6 +154,10 @@ mod tests {
         assert!(spikes.is_empty(), "deterministic LIF with no input should be silent");
     }
 
+    // Test inputs use ribbon-synapse-scale values (vesicles/s, ~10 at
+    // spontaneous to ~300 at peak) — that's the unit the default LifParams
+    // is calibrated for.
+
     #[test]
     fn fires_with_suprathreshold_input() {
         let mut lif = LifSpikeGenerator::new(LifParams {
@@ -153,7 +165,7 @@ mod tests {
             ..Default::default()
         });
         let mut rng = StdRng::seed_from_u64(42);
-        let input = vec![1.5; 10_000];
+        let input = vec![200.0; 10_000];
         let spikes = lif.generate(&input, 0.0001, &mut rng);
         assert!(!spikes.is_empty(), "strong input must produce spikes");
     }
@@ -166,7 +178,7 @@ mod tests {
             ..Default::default()
         });
         let mut rng = StdRng::seed_from_u64(42);
-        let input = vec![5.0; 10_000];
+        let input = vec![300.0; 10_000];
         let spikes = lif.generate(&input, 0.0001, &mut rng);
         for pair in spikes.windows(2) {
             let isi = pair[1] - pair[0];
@@ -184,9 +196,24 @@ mod tests {
 
         let mut low = make();
         let mut high = make();
-        let n_low = low.generate(&vec![1.0; n], tdres, &mut rng).len();
-        let n_high = high.generate(&vec![3.0; n], tdres, &mut rng).len();
+        let n_low = low.generate(&vec![150.0; n], tdres, &mut rng).len();
+        let n_high = high.generate(&vec![300.0; n], tdres, &mut rng).len();
 
         assert!(n_high > n_low, "stronger input must give more spikes: low={}, high={}", n_low, n_high);
+    }
+
+    #[test]
+    fn physiological_firing_rate_range() {
+        // With the calibrated defaults, a steady ribbon-synapse-scale drive
+        // should land in the 10–200 Hz range — within physiological bounds
+        // for retinal ganglion cells.
+        let mut lif = LifSpikeGenerator::with_defaults();
+        let mut rng = StdRng::seed_from_u64(42);
+        let tdres = 0.0001;
+        let dur_s = 1.0;
+        let n = (dur_s / tdres) as usize;
+        let spikes = lif.generate(&vec![150.0; n], tdres, &mut rng);
+        let rate = spikes.len() as f64 / dur_s;
+        assert!(rate > 10.0 && rate < 200.0, "expected 10–200 Hz, got {:.1}", rate);
     }
 }

@@ -106,10 +106,21 @@ mod tests {
     #[test]
     fn integrates_with_retina() {
         use crate::Retina;
-        let file = write_test_png(32, 32);
-        let (pixels, w, h) = load_grayscale(file.path()).unwrap();
-        let mut retina = Retina::for_image(w, h).resolution(4, 4).seed(42);
-        let output = retina.simulate(&pixels, 0.1);
-        assert!(output.total_spikes() > 0);
+        // Use a high-contrast checkerboard so the retina has clear DOG drive.
+        let block = 4;
+        let w = 32u32;
+        let h = 32u32;
+        let mut img = GrayImage::new(w, h);
+        for (x, y, px) in img.enumerate_pixels_mut() {
+            let on = ((x as usize / block + y as usize / block) % 2) == 0;
+            *px = Luma([if on { 255 } else { 0 }]);
+        }
+        let file = NamedTempFile::with_suffix(".png").unwrap();
+        img.save(file.path()).unwrap();
+
+        let (pixels, lw, lh) = load_grayscale(file.path()).unwrap();
+        let mut retina = Retina::for_image(lw, lh).resolution(4, 4).seed(42);
+        let output = retina.simulate(&pixels, 0.5);
+        assert!(output.total_spikes() > 0, "checkerboard PNG must drive spikes through the retina");
     }
 }
