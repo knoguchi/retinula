@@ -45,14 +45,10 @@ pub struct LifParams {
 
 impl Default for LifParams {
     fn default() -> Self {
-        // Defaults calibrated for ribbon-synapse output (vesicles/s, ~10 at
-        // spontaneous to ~300 at peak) so that spontaneous activity produces
-        // a few Hz, typical drive lands in the 30–80 Hz range, and only
-        // very strong stimuli approach the LIF refractory ceiling.
-        //
-        // For a constant drive D (vesicles/s), steady-state V ≈ v_rest + input_gain*D.
-        // input_gain=0.12 → drive of 10 gives V≈-68.8 (subthreshold, silent),
-        // drive of 150 gives V≈-52 (~50 Hz), drive of 300 gives V≈-34 (saturating).
+        // Steady-state V ≈ v_rest + input_gain * drive. With ribbon-synapse
+        // output (vesicles/s, ~10 spontaneous, ~300 peak), input_gain = 0.3
+        // keeps spontaneous activity subthreshold and peak activity below
+        // the refractory ceiling.
         Self {
             tau_m: 0.015,
             v_rest: -70.0,
@@ -153,10 +149,6 @@ mod tests {
         let spikes = lif.generate(&vec![0.0; 10_000], 0.0001, &mut rng);
         assert!(spikes.is_empty(), "deterministic LIF with no input should be silent");
     }
-
-    // Test inputs use ribbon-synapse-scale values (vesicles/s, ~10 at
-    // spontaneous to ~300 at peak) — that's the unit the default LifParams
-    // is calibrated for.
 
     #[test]
     fn fires_with_suprathreshold_input() {
